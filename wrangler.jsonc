@@ -1,0 +1,18 @@
+{
+  // Velosiren sync. Deploy from this folder: bun run deploy
+  "name": "velosiren-sync",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "routes": [{ "pattern": "api.velosiren.fyi", "custom_domain": true }],
+  "d1_databases": [
+    { "binding": "DB", "database_name": "velosiren-sync", "database_id": "2bb8586e-eff0-434d-9c93-bc124110e8b7" }
+  ],
+  // Sends the sign-in codes, from support.velosiren.fyi, which has Email Sending enabled.
+  "send_email": [{ "name": "EMAIL" }],
+  "vars": {
+    "ORIGINS": "https://velosiren.fyi",
+    "FROM": "signin@support.velosiren.fyi"
+  },
+  "observability": { "enabled": true }
+}

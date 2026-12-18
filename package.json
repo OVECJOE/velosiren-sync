@@ -1,0 +1,17 @@
+{
+  "name": "velosiren-sync",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun scripts/dev.ts",
+    "test": "bun test",
+    "check": "tsc --noEmit -p .",
+    "schema": "wrangler d1 execute velosiren-sync --remote --file=schema.sql",
+    "deploy": "wrangler deploy"
+  },
+  "devDependencies": {
+    "@types/bun": "^1.4.5",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.176.0"
+  }
+}
