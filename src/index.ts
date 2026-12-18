@@ -163,12 +163,12 @@ export async function handle(request: Request, env: Env, ctx: Context, deps: Dep
     }
     if (url.pathname === "/v1/revert" && (act || request.method === "GET")) {
       const row = await env.DB.prepare("SELECT account_id, old_email, expires_at FROM reverts WHERE token_hash = ?").bind(await sha256(t)).first<{ account_id: string; old_email: string; expires_at: number }>();
-      if (!row || row.expires_at < now) return html(400, page({ title: "This link has expired", text: "An address change can be undone for 7 days. If you still need help, reply to the email.", link: { label: "Back to Velosiren", href: site } }));
+      if (!row || row.expires_at < now) return html(400, page({ title: "This link has expired", text: "An address change can be undone for 7 days. If you are worried about your account, sign in and look at your devices and email on the account page.", link: { label: "Back to Velosiren", href: site } }));
       if (!act) return html(200, page({ title: "Undo the email change?", text: `Your account will go back to ${row.old_email}, and every device will be signed out.`, button: { label: "Undo the change", action: `${url.pathname}?t=${encodeURIComponent(t)}` } }));
       try {
         await env.DB.prepare("UPDATE accounts SET email = ? WHERE id = ?").bind(row.old_email, row.account_id).run();
       } catch {
-        return html(409, page({ title: "We cannot undo this", text: "That address has since been used for another account. Reply to the email and we will help." }));
+        return html(409, page({ title: "We cannot undo this", text: "That address has since been used for another account. Sign in with a new code to your current address, or change the address from your account page." }));
       }
       await env.DB.batch([env.DB.prepare("DELETE FROM reverts WHERE account_id = ?").bind(row.account_id), env.DB.prepare("DELETE FROM email_changes WHERE account_id = ?").bind(row.account_id)]);
       await signOutAll(row.account_id);

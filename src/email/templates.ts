@@ -147,7 +147,7 @@ export async function compose(m: Mail, s: Setup): Promise<Made> {
       blocks = [
         { t: "h1", art: m.due > 0 ? "h-fading" : "h-short", text: m.due > 0 ? "Ideas to bring back" : "Ready for a short one?" },
         { t: "p", text: m.due > 0 ? `${hi(m.name)} **${plural(m.due, "SQL idea")}** you learned ${m.due === 1 ? "is" : "are"} due for a recall. Practising after a gap is what makes an idea stay, and a round takes a few minutes.` : `${hi(m.name)} ${goal}, and a short mission is a good way to start.` },
-        { t: "p", text: `${m.streak > 0 ? `You are on a ${plural(m.streak, "day")} streak, and ` : ""}${m.streak > 0 ? goal : goal.replace(/^./, (c) => c.toUpperCase())}. You have solved ${m.solved} of ${m.total} missions.` },
+        { t: "p", text: `${m.streak > 0 ? `You are on a ${m.streak}-day streak, and ` : ""}${m.streak > 0 ? goal : goal.replace(/^./, (c) => c.toUpperCase())}. You have solved ${m.solved} of ${m.total} missions.` },
         ...(m.due > 0 ? [{ t: "button", art: "b-round", label: "Play a round", href: `${site}/#/round` } as Block] : go(m.next, "next")),
         ...(m.due > 0 && m.next ? [{ t: "p", muted: true, text: `Or carry on with **${m.next.title}**.` } as Block] : []),
       ];
@@ -158,7 +158,7 @@ export async function compose(m: Mail, s: Setup): Promise<Made> {
 
     case "weekly":
       subject = m.week > 0 ? `Your week on Velosiren: ${plural(m.week, "mission")}` : "Your week on Velosiren";
-      preheader = m.week > 0 ? `${plural(m.active, "day")} of practice and a ${m.streak}-day streak.` : "A quiet week. Here is where you are and what is next.";
+      preheader = m.week > 0 ? `${plural(m.active, "day")} of practice${m.streak > 1 ? ` and a ${m.streak}-day streak` : ""}.` : "A quiet week. Here is where you are and what is next.";
       blocks = [
         { t: "h1", art: m.week > 0 ? "h-week" : "h-quiet", text: m.week > 0 ? "Your week in SQL" : "A quiet week" },
         { t: "p", text: m.week > 0 ? `${hi(m.name)} this week you solved **${plural(m.week, "mission")}** on **${plural(m.active, "day")}**.` : `${hi(m.name)} you did not solve a mission this week, and that is fine. Everything is saved, and a short one is a good way back.` },
