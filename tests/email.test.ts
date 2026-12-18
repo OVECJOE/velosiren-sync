@@ -37,8 +37,8 @@ describe("every email", () => {
       expect(e.html, label).not.toContain("**");
       expect(e.text, label).not.toContain("**");
       expect(e.html, label).toContain('lang="en"');
-      expect(e.html, label).toContain("prefers-color-scheme:dark");
-      expect(e.html, label).toContain("/email/wordmark.png");
+      expect(e.html, label).toContain('content="dark"');
+      expect(e.html, label).toContain("/email/banner.png");
       // Mail apps cut messages near 100 KB.
       expect(e.html.length, label).toBeLessThan(40_000);
     }
