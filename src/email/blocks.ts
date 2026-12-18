@@ -2,11 +2,13 @@
  * What an email says, as a short list of blocks, drawn two ways: HTML and plain text that says the same. Writing the
  * content once keeps the two from drifting apart. The look is a letter: prose first, one button, nothing boxed.
  */
+import { ART } from "./art.ts";
+
 export type Block =
-  | { t: "h1"; text: string }
+  | { t: "h1"; art: string; text: string }
   | { t: "p"; text: string; muted?: boolean }
   | { t: "code"; text: string }
-  | { t: "button"; label: string; href: string; tone?: "lime" | "honey" }
+  | { t: "button"; art: string; label: string; href: string }
   | { t: "bar"; label: string; value: number; of: number }
   | { t: "week"; days: { label: string; n: number }[] };
 
@@ -27,19 +29,21 @@ export const FONT = "'Onest','Trebuchet MS','Segoe UI',system-ui,-apple-system,R
 const DISPLAY = "'Bagel Fat One','Arial Rounded MT Bold','Trebuchet MS','Segoe UI',Arial,sans-serif";
 const MONO = "ui-monospace,SFMono-Regular,Menlo,Consolas,monospace";
 
-export function html(b: Block): string {
+const pic = (site: string, key: string, alt: string, style: string): string => {
+  const a = ART[key];
+  return a ? `<img src="${escape(site)}/email/${a.file}" width="${a.w}" height="${a.h}" alt="${escape(alt)}" style="display:block;border:0;width:${a.w}px;height:${a.h}px;max-width:100%;${style}">` : escape(alt);
+};
+
+export function html(b: Block, site: string): string {
   switch (b.t) {
     case "h1":
-      return `<h1 class="ink" style="margin:0 0 18px;font:400 30px/1.2 ${DISPLAY};color:${C.ink}">${inline(b.text)}</h1>`;
+      return `<h1 style="margin:0 0 20px;font:400 30px/1.2 ${DISPLAY};color:#e0337f">${pic(site, b.art, b.text, "")}</h1>`;
     case "p":
       return `<p class="${b.muted ? "soft" : "body"}" style="margin:0 0 18px;font:400 ${b.muted ? 14 : 16}px/1.7 ${FONT};color:${b.muted ? C.soft : C.body}">${inline(b.text)}</p>`;
     case "code":
       return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 24px"><tr><td class="field" bgcolor="${C.field}" style="background:${C.field};border:1px solid ${C.fieldEdge};border-radius:999px;padding:16px 34px;font:700 36px/1 ${MONO};letter-spacing:10px;color:${C.fieldInk};text-align:center">${escape(b.text)}</td></tr></table>`;
-    case "button": {
-      const lime = (b.tone ?? "lime") === "lime";
-      const [bg, fg, top] = lime ? [C.lime, C.limeInk, C.limeLight] : [C.honey, C.plum, "#fff7c2"];
-      return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 24px"><tr><td align="center" bgcolor="${bg}" style="border-radius:999px;background:${bg};background-image:linear-gradient(180deg,${top},${bg})"><a href="${escape(b.href)}" style="display:inline-block;padding:16px 30px;font:400 18px/1 ${DISPLAY};color:${fg};text-decoration:none;border-radius:999px">${escape(b.label)}</a></td></tr></table>`;
-    }
+    case "button":
+      return `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 24px"><tr><td><a href="${escape(b.href)}" style="text-decoration:none;display:block">${pic(site, b.art, b.label, "border-radius:999px")}</a></td></tr></table>`;
     case "bar": {
       const pct = b.of > 0 ? Math.max(0, Math.min(100, Math.round((b.value / b.of) * 100))) : 0;
       const fill = pct > 0 ? `<td width="${pct}%" bgcolor="${C.lime}" style="background:${C.lime};border-radius:999px;height:10px;font-size:0;line-height:0">&nbsp;</td>` : "";

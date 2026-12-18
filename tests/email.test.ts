@@ -94,7 +94,7 @@ describe("every email", () => {
     const one = await compose({ kind: "reminder", name: "", due: 1, next, streak: 1, goal: 1, solved: 1, total: 181, hour: 9, minute: 5, days: [1, 2, 3, 4, 5] }, s);
     expect(one.subject).toBe("1 SQL idea is fading");
     expect(one.text).toContain("9:05 am on weekdays");
-    expect(one.text.startsWith("1 idea to bring back")).toBe(true);
+    expect(one.text.startsWith("Ideas to bring back")).toBe(true);
     const quiet = await compose({ kind: "weekly", name: "Ada", days: days.map((d) => ({ ...d, n: 0 })), week: 0, active: 0, streak: 0, solved: 41, total: 181, strong: 0, skills: 0, due: 0 }, s);
     expect(quiet.subject).toBe("Your week on Velosiren");
     expect(quiet.text).toContain("that is fine");

@@ -1,3 +1,4 @@
+import { ART } from "./art.ts";
 import { COLOURS as C, escape, FONT, html, text, type Block } from "./blocks.ts";
 
 export interface Frame {
@@ -15,7 +16,7 @@ export interface Frame {
  * paper colour is written into every cell as well as the page, so apps that ignore the switch still show a readable letter.
  */
 export function render(f: Frame): { html: string; text: string } {
-  const body = f.blocks.map(html).join("\n");
+  const body = f.blocks.map((b) => html(b, f.site)).join("\n");
   const link = (l: { label: string; href: string }) => `<a class="link" href="${escape(l.href)}" style="color:${C.link};text-decoration:underline">${escape(l.label)}</a>`;
   const ps = f.ps
     ? `<p class="soft" style="margin:6px 0 0;font:400 13px/1.7 ${FONT};color:${C.soft}">${escape(f.ps.text)} ${f.ps.links.map(link).join(", ")}.</p>`
@@ -47,7 +48,7 @@ export function render(f: Frame): { html: string; text: string } {
     <tr><td class="pad paper" bgcolor="${C.paper}" style="background:${C.paper};padding:38px 44px 34px">
 ${body}
       <p class="body" style="margin:30px 0 0;font:400 16px/1.7 ${FONT};color:${C.body}">Warmest regards,</p>
-      <p class="ink" style="margin:6px 0 0;font:400 24px/1.3 ${"'Bagel Fat One','Arial Rounded MT Bold','Trebuchet MS',Arial,sans-serif"};color:${C.ink}">Victor Ohachor</p>
+      <p style="margin:8px 0 0"><img src="${escape(f.site)}/email/${ART.sign!.file}" width="${ART.sign!.w}" height="${ART.sign!.h}" alt="Victor Ohachor" style="display:block;border:0;max-width:100%"></p>
       <p class="soft" style="margin:4px 0 ${f.ps ? 26 : 0}px;font:400 15px/1.5 ${FONT};color:${C.soft}">Founder at ${link({ label: "Velosiren", href: f.site })}</p>
       ${ps}
     </td></tr>
