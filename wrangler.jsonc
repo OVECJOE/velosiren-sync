@@ -12,7 +12,10 @@
   "send_email": [{ "name": "EMAIL" }],
   "vars": {
     "ORIGINS": "https://velosiren.fyi",
-    "FROM": "signin@support.velosiren.fyi"
+    "FROM": "signin@support.velosiren.fyi",
+    "SITE": "https://velosiren.fyi"
   },
+  // Every five minutes: write the reminders, summaries and come-back notes that have come due, and send what is waiting.
+  "triggers": { "crons": ["*/5 * * * *"] },
   "observability": { "enabled": true }
 }

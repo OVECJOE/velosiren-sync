@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import { handle } from "../src/index.ts";
 import type { Env } from "../src/types.ts";
-import type { Mailer } from "../src/mail.ts";
+import type { Mailer, Outgoing } from "../src/mail.ts";
 import { fresh, type Progress } from "../src/progress.ts";
 import { d1 } from "./d1.ts";
 
@@ -10,8 +10,16 @@ let raw: ReturnType<typeof d1>["raw"];
 let env: Env;
 let clock = 1_800_000_000_000;
 let sent: { to: string; code: string }[] = [];
+let mails: Outgoing[] = [];
 let failing = false;
-const mailer: Mailer = { send: async (to, code) => { if (failing) throw Object.assign(new Error("no"), { code: "E_DELIVERY_FAILED" }); sent.push({ to, code }); } };
+const mailer: Mailer = {
+  send: async (m) => {
+    if (failing) throw Object.assign(new Error("no"), { code: "E_DELIVERY_FAILED" });
+    mails.push(m);
+    const code = /^Your Velosiren code is (\d{6})$/.exec(m.subject)?.[1];
+    if (code) sent.push({ to: m.to, code });
+  },
+};
 const ctx = { waitUntil: () => {} };
 
 beforeEach(() => {
@@ -20,6 +28,7 @@ beforeEach(() => {
   env = { DB: made.db, EMAIL: undefined as never, KEY: "test-key", ORIGINS: ORIGIN, FROM: "signin@velosiren.fyi" };
   clock = 1_800_000_000_000;
   sent = [];
+  mails = [];
   failing = false;
 });
 

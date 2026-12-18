@@ -10,7 +10,7 @@ export interface Database {
   batch(statements: Statement[]): Promise<unknown[]>;
 }
 export interface Mail {
-  send(message: { from: string | { email: string; name: string }; to: string; subject: string; text: string; html: string }): Promise<{ messageId: string }>;
+  send(message: { from: string | { email: string; name: string }; to: string; subject: string; text: string; html: string; replyTo?: string; headers?: Record<string, string> }): Promise<{ messageId: string }>;
 }
 export interface Env {
   DB: Database;
@@ -21,6 +21,10 @@ export interface Env {
   ORIGINS: string;
   /** The address codes are sent from. Its domain must have Email Sending enabled. */
   FROM: string;
+  /** The app, for links in emails. Defaults to the first of ORIGINS. */
+  SITE?: string;
+  /** Where replies to emails go. Optional. */
+  REPLY_TO?: string;
   /** Optional. When set, asking for a code needs a passed Turnstile check. */
   TURNSTILE_SECRET?: string;
 }

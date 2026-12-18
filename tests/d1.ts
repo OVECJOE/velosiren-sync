@@ -1,12 +1,14 @@
 import { Database as Sqlite } from "bun:sqlite";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import type { Database, Statement } from "../src/types.ts";
 
 /** D1 is SQLite, so the worker's own SQL runs here against a real SQLite, in memory, with the real schema. */
 export function d1(): { db: Database; raw: Sqlite } {
   const raw = new Sqlite(":memory:");
   raw.run("PRAGMA foreign_keys = ON");
-  raw.run(readFileSync(new URL("../schema.sql", import.meta.url), "utf8"));
+  // The same migrations, in the same order, that wrangler applies to the real database.
+  const folder = new URL("../migrations/", import.meta.url);
+  for (const f of readdirSync(folder).sort()) raw.run(readFileSync(new URL(f, folder), "utf8"));
   const statement = (sql: string, values: unknown[] = []): Statement => ({
     bind: (...v) => statement(sql, v),
     first: async <T,>() => (raw.query(sql).get(...(values as never[])) as T | null) ?? null,

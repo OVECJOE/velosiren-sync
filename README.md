@@ -24,7 +24,35 @@ Live at `https://api.velosiren.fyi`. The app talks to it when built with `VITE_S
 | `GET /v1/progress` | The saved progress. |
 | `PUT /v1/progress` `{progress}` | Merges this device's progress into the saved copy and answers with the result. |
 | `POST /v1/signout` | Signs this device out. |
-| `DELETE /v1/account` | Deletes everything for the account. |
+| `DELETE /v1/account` | Deletes everything for the account, and sends one goodbye. |
+| `GET /v1/me`, `PATCH /v1/me` `{displayName?, prefs?, timezone?}` | The profile: unique username, optional display name, preferences, time zone. |
+| `GET /v1/devices`, `DELETE /v1/devices/:id`, `POST /v1/signout-all` | See and sign out devices. |
+| `POST /v1/email/change` `{email}`, `POST /v1/email/verify` `{code}` | Change the address: a code goes to the new one; the old one gets an undo link for 7 days. |
+| `GET /v1/export` | Everything held about the account, as JSON. |
+| `GET`/`POST /v1/unsubscribe`, `/v1/revert`, `/v1/secure` `?t=` | The pages that links in emails open. A GET only shows a page; the button on it does the work, because mail scanners open links. |
+
+## Email
+
+Every email except the sign-in code is written to the `outbox` table first and sent after, by `dispatch` (`src/outbox.ts`).
+The `*/5 * * * *` cron runs the planner (`src/planner.ts`) and then the dispatcher; a request also flushes what it just wrote.
+
+| Email | Sent when | Can be switched off |
+| --- | --- | --- |
+| Sign-in code, new-email code | Asked for, synchronously | no |
+| Welcome | A minute after the first sign-in | no |
+| New-device sign-in | A device with a browser/OS label not seen on the account | no |
+| Email changed (to the old address, with undo) | After a verified change | no |
+| Signed out everywhere, account deleted | After either | no |
+| Practice reminder | The learner's own time and days, skipped if they practised today | yes |
+| Weekly summary | Sunday 6pm in the learner's time zone, if they ever played | yes |
+| Milestone | A round number of missions (10, 25, 50, 100, 150, 200) or a finished stage | yes |
+| Come back | After 7 and 21 quiet days, between 9am and 8pm local, then none until they return | yes |
+
+Learning emails carry `List-Unsubscribe` and one-click `List-Unsubscribe-Post`, and are capped at 1 a day and 4 a week for
+reminders and come-back notes together. Sending is retried with doubling waits (6 tries); `E_DAILY_LIMIT_EXCEEDED` and
+`E_RATE_LIMIT_EXCEEDED` put everything back untouched for later; `E_RECIPIENT_SUPPRESSED` pauses learning email for that
+account. Sent rows are emptied at once and removed after 14 days. Templates are in `src/email/`: content is written once as
+blocks and drawn as both HTML and plain text. The app hosts the images at `/email/*.png`.
 
 ## Work on it
 
@@ -48,7 +76,7 @@ Already done once. To change it:
 
 ```sh
 bun run deploy           # wrangler deploy
-bun run schema           # only when schema.sql changes (every statement is safe to run again)
+bun run schema           # applies new files in migrations/, once each, in order
 bun x wrangler secret put KEY            # the key that hashes codes and addresses; changing it signs nobody out but voids codes in flight
 bun x wrangler secret put TURNSTILE_SECRET   # the bot check is ON (widget "Velosiren sign-in", site key in the app's render.yaml)
 bun x wrangler tail      # live logs. Only the reason a mail failed is logged, never an address.
