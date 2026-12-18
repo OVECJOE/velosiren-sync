@@ -33,6 +33,8 @@ bun install
 bun test                 # the worker's own SQL runs on a real in-memory SQLite, with a fake mailer
 bun run check            # types
 bun run dev              # http://localhost:8787, codes print to the console; GET /dev/code?email=... returns the latest
+                         # to try the bot check locally: TURNSTILE_SECRET=1x0000000000000000000000000000000AA bun run dev,
+                         # and build the app with VITE_TURNSTILE_KEY=1x00000000000000000000AA (Cloudflare's always-pass test keys)
 ```
 
 To try it with the app: in the Velosiren folder, `VITE_SYNC_URL=http://localhost:8787 bun run build && bun run preview --port 4173`.
@@ -48,6 +50,6 @@ Already done once. To change it:
 bun run deploy           # wrangler deploy
 bun run schema           # only when schema.sql changes (every statement is safe to run again)
 bun x wrangler secret put KEY            # the key that hashes codes and addresses; changing it signs nobody out but voids codes in flight
-bun x wrangler secret put TURNSTILE_SECRET   # optional: ask for the bot check. Also set VITE_TURNSTILE_KEY in the app.
+bun x wrangler secret put TURNSTILE_SECRET   # the bot check is ON (widget "Velosiren sign-in", site key in the app's render.yaml)
 bun x wrangler tail      # live logs. Only the reason a mail failed is logged, never an address.
 ```

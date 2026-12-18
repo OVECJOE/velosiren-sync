@@ -10,7 +10,7 @@ import { d1 } from "../tests/d1.ts";
 
 const codes = new Map<string, string>();
 const { db } = d1();
-const env: Env = { DB: db, EMAIL: undefined as never, KEY: "dev-only-key", ORIGINS: "http://localhost:4173,http://localhost:5199", FROM: "signin@localhost" };
+const env: Env = { DB: db, EMAIL: undefined as never, KEY: "dev-only-key", ORIGINS: "http://localhost:4173,http://localhost:5199", FROM: "signin@localhost", TURNSTILE_SECRET: process.env.TURNSTILE_SECRET };
 const mailer = { async send(to: string, code: string) { codes.set(to, code); console.log(`code for ${to}: ${code}`); } };
 
 Bun.serve({
