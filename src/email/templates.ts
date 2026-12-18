@@ -134,7 +134,6 @@ export async function compose(m: Mail, s: Setup): Promise<Made> {
         { t: "h1", text: "Your account was deleted" },
         { t: "p", text: "I am sorry to see you go. I have removed your email address, your signed-in devices, your preferences and your saved progress from our server, and I will not email you again." },
         { t: "p", text: "Progress on the devices you used stays on them, and Velosiren still works there without an account." },
-        { t: "p", muted: true, text: "If you did not delete your account, reply to this email within 7 days. I cannot restore it, but I will look into how it happened." },
       ];
       break;
 
