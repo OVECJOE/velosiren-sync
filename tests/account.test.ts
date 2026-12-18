@@ -280,7 +280,7 @@ describe("reminders", () => {
     clock = evening() + 30_000;
     await run();
     const page = mails.find((m) => m.headers?.["List-Unsubscribe"])!.html;
-    const all = /href="(https:\/\/api\.velosiren\.fyi\/v1\/unsubscribe\?t=[^"]+)"[^>]*>Stop all learning emails/.exec(page)![1]!.replace("https://api.velosiren.fyi", "").replaceAll("&amp;", "&");
+    const all = /href="(https:\/\/api\.velosiren\.fyi\/v1\/unsubscribe\?t=[^"]+)"[^>]*>stop all learning emails/.exec(page)![1]!.replace("https://api.velosiren.fyi", "").replaceAll("&amp;", "&");
     const forged = all.replace(/.{3}$/, "aaa");
     expect((await call("POST", forged)).status).toBe(400);
     expect((await call("GET", "/v1/me", undefined, { token: t })).body.prefs.weekly).toBe(true);

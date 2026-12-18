@@ -1,5 +1,5 @@
 /**
- * Every email Velosiren sends. Written in the voice of the app: warm and plain, numbers instead of vague warnings, no hype.
+ * Every email Velosiren sends, written as a short letter from Victor: warm and plain, numbers instead of vague warnings, no hype.
  * The first four are about security and are always sent. The rest are about learning, and each can be switched off.
  */
 import { unsubToken, type Category } from "../tokens.ts";
@@ -49,8 +49,8 @@ export async function compose(m: Mail, s: Setup): Promise<Made> {
   const { site, api } = s;
   const go = (n?: Next, label = "Continue") => (n ? ({ t: "button", label: `${label}: ${n.title}`, href: `${site}/#/m/${n.id}` } as Block) : ({ t: "button", label: "Open Velosiren", href: site } as Block));
   const account = `${site}/#/account`;
-  const security = (reason: string) => ({ reason, links: [] as { label: string; href: string }[] });
-  let subject: string, preheader: string, blocks: Block[], footer: { reason: string; links: { label: string; href: string }[] };
+  let subject: string, preheader: string, blocks: Block[];
+  let ps: { text: string; links: { label: string; href: string }[] } | undefined;
   let category: Made["category"] = "security";
   const headers: Record<string, string> = {};
 
@@ -61,28 +61,22 @@ export async function compose(m: Mail, s: Setup): Promise<Made> {
       blocks = [
         { t: "h1", text: "Your sign-in code" },
         { t: "code", text: m.code },
-        { t: "p", text: `Type it into Velosiren within **${m.minutes} minutes**. Your progress will then follow you to any phone or laptop you sign in on.` },
-        { t: "p", muted: true, text: "If you did not ask for this, you can ignore it. Nobody can sign in without the code, and nothing changes." },
+        { t: "p", text: `Type it into Velosiren within **${m.minutes} minutes** and your progress will follow you to any phone or laptop you sign in on.` },
+        { t: "p", muted: true, text: "If you did not ask for this, you can ignore this email. Nobody can sign in without the code, and nothing changes." },
       ];
-      footer = security("You are getting this because this address was entered at velosiren.fyi.");
       break;
 
     case "welcome":
       subject = `Welcome to Velosiren${m.name ? `, ${m.name}` : ""}`;
-      preheader = "Your place is saved. Here is how to make the most of it.";
+      preheader = "Your place is saved, on every device you sign in on.";
       blocks = [
         { t: "h1", text: m.name ? `Welcome, ${m.name}` : "Welcome to Velosiren" },
-        { t: "p", text: "Your place is saved. Whatever you solve on one device shows up on every other device you sign in on, and nothing you have solved is ever lost by signing in." },
-        { t: "bar", label: "Your progress", value: m.solved, of: m.total },
-        { t: "steps", items: [
-          { title: "Pick up where you left off", text: "Missions are short: a story, a goal and a query to write on real PostgreSQL." },
-          { title: "Choose how you like to learn", text: "Set a daily goal, whether the short lesson opens first, and a quiet reminder time, all on your account page." },
-          { title: "Come back to ideas before they fade", text: "Each SQL idea becomes a butterfly that fades if you leave it. A short recall after a gap makes it last." },
-        ] },
+        { t: "p", text: "I built Velosiren, and I am glad you are here. Your place is saved now: whatever you solve on one device is there on every other one, and signing in never loses a mission." },
+        ...(m.solved > 0 ? [{ t: "bar", label: "Your progress", value: m.solved, of: m.total } as Block] : []),
+        { t: "p", text: "Every idea you learn becomes a butterfly that fades if you leave it for a while, and a short round of recall brings it back. On your account page you can set a daily goal and, if you would like one, a reminder at a time that suits you." },
         go(m.next, m.solved ? "Continue" : "Start"),
         { t: "button", label: "Set up your account", href: account, tone: "honey" },
       ];
-      footer = security("You are getting this because you signed in to Velosiren for the first time.");
       break;
 
     case "new-device": {
@@ -90,15 +84,12 @@ export async function compose(m: Mail, s: Setup): Promise<Made> {
       subject = "New sign-in to your Velosiren account";
       preheader = `${m.device}${where ? `, ${where}` : ""}. If this was you, there is nothing to do.`;
       blocks = [
-        { t: "h1", text: "New sign-in to your account" },
-        { t: "p", text: m.name ? `${hi(m.name)} your account was just signed in to from a device we have not seen before.` : "Your account was just signed in to from a device we have not seen before." },
-        { t: "stats", items: [{ n: m.device, label: "Device" }, ...(where ? [{ n: where, label: "Country" }] : [])] },
-        { t: "p", muted: true, text: when(m.at, m.tz) },
-        { t: "p", text: "If this was you, there is nothing to do." },
-        { t: "note", text: "If it was not you, sign out everywhere now. Then sign in again with a new code, and the other device is gone." },
+        { t: "h1", text: "A new sign-in to your account" },
+        { t: "p", text: `${m.name ? `${hi(m.name)} your` : "Your"} account was just signed in to from a device I had not seen before:` },
+        { t: "p", text: `**${m.device}**${where ? `, ${where}` : ""}, ${when(m.at, m.tz)}` },
+        { t: "p", text: "If that was you, there is nothing to do. If it was not, sign out everywhere now, then sign in again with a new code, and the other device is gone." },
         { t: "button", label: "Sign out everywhere", href: `${api}/v1/secure?t=${encodeURIComponent(m.secure)}`, tone: "honey" },
       ];
-      footer = security("You are getting this because someone signed in to your Velosiren account. This email is always sent for a new device.");
       break;
     }
 
@@ -106,13 +97,12 @@ export async function compose(m: Mail, s: Setup): Promise<Made> {
       subject = `Your Velosiren code is ${m.code}`;
       preheader = `Confirm this address with ${m.code}.`;
       blocks = [
-        { t: "h1", text: "Confirm your new email address" },
-        { t: "p", text: m.name ? `${hi(m.name)} type this code into Velosiren to make this the address for your account.` : "Type this code into Velosiren to make this the address for your account." },
+        { t: "h1", text: "Confirm your new address" },
+        { t: "p", text: `${m.name ? `${hi(m.name)} type` : "Type"} this code into Velosiren to make this the address for your account.` },
         { t: "code", text: m.code },
         { t: "p", text: `It works for **${m.minutes} minutes**. Until you use it, your account keeps its current address.` },
         { t: "p", muted: true, text: "If you did not ask to use this address, ignore this email and nothing will change." },
       ];
-      footer = security("You are getting this because someone asked to use this address for a Velosiren account.");
       break;
 
     case "email-changed":
@@ -120,12 +110,10 @@ export async function compose(m: Mail, s: Setup): Promise<Made> {
       preheader = `It is now ${m.newEmail}. You can undo it for 7 days.`;
       blocks = [
         { t: "h1", text: "Your account email was changed" },
-        { t: "p", text: `${m.name ? `${hi(m.name)} the` : "The"} address for your Velosiren account is now **${m.newEmail}**. Sign-in codes will go there from now on.` },
-        { t: "p", text: "If you made this change, there is nothing to do." },
-        { t: "note", text: "If you did not, undo it now. This puts this address back and signs out every device, and you have 7 days." },
+        { t: "p", text: `${m.name ? `${hi(m.name)} the` : "The"} address for your Velosiren account is now **${m.newEmail}**, and sign-in codes will go there from now on. If you made this change, there is nothing to do.` },
+        { t: "p", text: "If you did not, undo it now. That puts this address back and signs out every device. You have 7 days." },
         { t: "button", label: "Undo this change", href: `${api}/v1/revert?t=${encodeURIComponent(m.undo)}`, tone: "honey" },
       ];
-      footer = security("You are getting this at the old address because it was the one on the account. This email is always sent.");
       break;
 
     case "signed-out-everywhere":
@@ -133,11 +121,10 @@ export async function compose(m: Mail, s: Setup): Promise<Made> {
       preheader = "Every phone and laptop is signed out. Your progress is saved.";
       blocks = [
         { t: "h1", text: "Signed out everywhere" },
-        { t: "p", text: `${m.name ? `${hi(m.name)} every` : "Every"} device that was signed in to your Velosiren account has been signed out. Your progress is still saved, and signing in with a new code brings it back.` },
+        { t: "p", text: `${m.name ? `${hi(m.name)} every` : "Every"} device that was signed in to your account has been signed out. Your progress is still saved, and signing in with a new code brings it back.` },
         { t: "p", muted: true, text: "If you did this yourself, there is nothing more to do. If you did not, sign in and look at your devices on the account page." },
         { t: "button", label: "Open your account", href: account },
       ];
-      footer = security("You are getting this because your devices were signed out. This email is always sent.");
       break;
 
     case "account-deleted":
@@ -145,29 +132,24 @@ export async function compose(m: Mail, s: Setup): Promise<Made> {
       preheader = "Your email address, devices and saved progress are gone.";
       blocks = [
         { t: "h1", text: "Your account was deleted" },
-        { t: "p", text: "We removed your email address, your signed-in devices, your preferences and your saved progress from our server. We will not email you again." },
+        { t: "p", text: "I am sorry to see you go. I have removed your email address, your signed-in devices, your preferences and your saved progress from our server, and I will not email you again." },
         { t: "p", text: "Progress on the devices you used stays on them, and Velosiren still works there without an account." },
-        { t: "p", muted: true, text: "If you did not delete your account, reply to this email within 7 days. We cannot restore it, but we will look into how it happened." },
+        { t: "p", muted: true, text: "If you did not delete your account, reply to this email within 7 days. I cannot restore it, but I will look into how it happened." },
       ];
-      footer = security("This is the last email we will send to this address.");
       break;
 
     case "reminder": {
-      const tail = m.due > 0 ? `${plural(m.due, "SQL idea")} ${m.due === 1 ? "is" : "are"} fading` : "";
-      subject = m.due > 0 ? `${tail}` : m.next ? `Today's mission: ${m.next.title}` : "A short mission is waiting";
-      preheader = m.due > 0 ? "A few minutes of recall now makes them last." : "A few minutes is enough. Your streak and your butterflies are waiting.";
+      subject = m.due > 0 ? `${plural(m.due, "SQL idea")} ${m.due === 1 ? "is" : "are"} fading` : m.next ? `Today's mission: ${m.next.title}` : "A short mission is waiting";
+      preheader = m.due > 0 ? "A few minutes of recall now makes them last." : "A few minutes is enough.";
+      const goal = `your goal is ${plural(m.goal, "mission")} a day`;
       blocks = [
         { t: "h1", text: m.due > 0 ? `${plural(m.due, "idea")} to bring back` : "Ready for a short one?" },
-        { t: "p", text: m.due > 0 ? `${hi(m.name)} **${plural(m.due, "SQL idea")}** you learned ${m.due === 1 ? "is" : "are"} due for a recall. Practising after a gap is what makes an idea stay, and a round takes a few minutes.` : `${hi(m.name)} your goal is **${plural(m.goal, "mission")} a day**. Here is where to pick up.` },
-        { t: "stats", items: [
-          ...(m.streak > 0 ? [{ n: String(m.streak), label: m.streak === 1 ? "day streak" : "day streak" }] : []),
-          { n: `${m.solved}/${m.total}`, label: "missions solved" },
-          { n: String(m.goal), label: "a day, your goal" },
-        ] },
+        { t: "p", text: m.due > 0 ? `${hi(m.name)} **${plural(m.due, "SQL idea")}** you learned ${m.due === 1 ? "is" : "are"} due for a recall. Practising after a gap is what makes an idea stay, and a round takes a few minutes.` : `${hi(m.name)} ${goal}, and a short mission is a good way to start.` },
+        { t: "p", text: `${m.streak > 0 ? `You are on a ${plural(m.streak, "day")} streak, and ` : ""}${m.streak > 0 ? goal : goal.replace(/^./, (c) => c.toUpperCase())}. You have solved ${m.solved} of ${m.total} missions.` },
         m.due > 0 ? { t: "button", label: "Play a round", href: `${site}/#/round` } : go(m.next, "Next"),
         ...(m.due > 0 && m.next ? [{ t: "p", muted: true, text: `Or carry on with **${m.next.title}**.` } as Block] : []),
       ];
-      footer = { reason: `You asked for a reminder at ${clock(m.hour, m.minute)} ${dayList(m.days)}. We skip it on days you have already practised.`, links: [] };
+      ps = { text: `You asked for a reminder at ${clock(m.hour, m.minute)} ${dayList(m.days)}, and I skip it on days you have already practised.`, links: [] };
       category = "reminders";
       break;
     }
@@ -177,14 +159,13 @@ export async function compose(m: Mail, s: Setup): Promise<Made> {
       preheader = m.week > 0 ? `${plural(m.active, "day")} of practice and a ${m.streak}-day streak.` : "A quiet week. Here is where you are and what is next.";
       blocks = [
         { t: "h1", text: m.week > 0 ? "Your week in SQL" : "A quiet week" },
-        { t: "p", text: m.week > 0 ? `${hi(m.name)} you solved **${plural(m.week, "mission")}** on **${plural(m.active, "day")}** this week.` : `${hi(m.name)} you did not solve a mission this week, and that is fine. Everything is saved, and a short one is a good way back.` },
+        { t: "p", text: m.week > 0 ? `${hi(m.name)} this week you solved **${plural(m.week, "mission")}** on **${plural(m.active, "day")}**.` : `${hi(m.name)} you did not solve a mission this week, and that is fine. Everything is saved, and a short one is a good way back.` },
         { t: "week", days: m.days },
-        { t: "stats", items: [{ n: String(m.streak), label: "day streak" }, { n: String(m.strong), label: `strong of ${m.skills} ideas` }, { n: `${m.solved}/${m.total}`, label: "missions solved" }] },
+        { t: "p", text: `${m.streak > 0 ? `Your streak is ${plural(m.streak, "day")}. ` : ""}${m.skills > 0 ? `${m.strong} of your ${m.skills} ideas are strong. ` : ""}${m.due > 0 ? `${plural(m.due, "idea")} ${m.due === 1 ? "is" : "are"} fading, and a round of recall takes a few minutes.` : ""}`.trim() || "Everything is saved." },
         { t: "bar", label: "The whole course", value: m.solved, of: m.total },
-        ...(m.due > 0 ? [{ t: "note", text: `**${plural(m.due, "idea")}** ${m.due === 1 ? "is" : "are"} fading. A round of recall takes a few minutes.` } as Block] : []),
         go(m.next, "Next"),
       ];
-      footer = { reason: "You get this summary on Sunday evenings.", links: [] };
+      ps = { text: "You get this summary on Sunday evenings.", links: [] };
       category = "weekly";
       break;
 
@@ -193,46 +174,43 @@ export async function compose(m: Mail, s: Setup): Promise<Made> {
       preheader = m.stage ? `${m.solved} of ${m.total} missions done.` : "Every one was a real query on real PostgreSQL.";
       blocks = [
         { t: "h1", text: m.stage ? `You finished ${m.stage}` : `${m.solved} missions solved` },
-        { t: "p", text: m.stage ? `${hi(m.name)} that is a whole stage done, with the challenge at the end solved.` : `${hi(m.name)} each one was a real query on real PostgreSQL, written by you.` },
+        { t: "p", text: m.stage ? `${hi(m.name)} that is a whole stage done, with its challenge solved. Thank you for sticking with it.` : `${hi(m.name)} each one was a real query on real PostgreSQL, written by you. Thank you for sticking with it.` },
         { t: "bar", label: "The whole course", value: m.solved, of: m.total },
         go(m.next, "Next"),
       ];
-      footer = { reason: "You get a note when you finish a stage or pass a round number of missions.", links: [] };
+      ps = { text: "You get a note when you finish a stage or pass a round number of missions.", links: [] };
       category = "milestones";
       break;
 
     case "comeback":
       subject = m.step === 1 ? "Where you left off on Velosiren" : "One last note from Velosiren";
-      preheader = m.step === 1 ? `${plural(m.solved, "mission")} saved. Nothing is lost.` : "We will stop emailing you about this. Your progress stays saved.";
+      preheader = m.step === 1 ? `${plural(m.solved, "mission")} saved. Nothing is lost.` : "I will stop emailing you about this. Your progress stays saved.";
       blocks = m.step === 1 ? [
         { t: "h1", text: "Your place is saved" },
         { t: "p", text: `${hi(m.name)} it has been ${plural(m.away, "day")}. **${plural(m.solved, "mission")}** ${m.solved === 1 ? "is" : "are"} saved${m.due > 0 ? `, and **${plural(m.due, "idea")}** ${m.due === 1 ? "is" : "are"} ready for a quick recall` : ""}. Nothing is lost by taking a break.` },
         go(m.next, "Pick up"),
       ] : [
-        { t: "h1", text: "We will stop here" },
-        { t: "p", text: `${hi(m.name)} this is the last email we will send about coming back. Your **${plural(m.solved, "mission")}** stay saved, and Velosiren is here whenever you want it.` },
+        { t: "h1", text: "I will stop here" },
+        { t: "p", text: `${hi(m.name)} this is the last email I will send about coming back. Your **${plural(m.solved, "mission")}** stay saved, and Velosiren is here whenever you want it.` },
         go(m.next, "Come back to"),
-        { t: "p", muted: true, text: "If you would rather hear from us at a gentler pace, you can change when we email you on your account page." },
+        { t: "p", muted: true, text: "If you would like to hear from me at a gentler pace, you can change when I email you on your account page." },
       ];
-      footer = { reason: m.step === 1 ? "You get at most two notes like this after a break, and then none until you come back." : "This is the last of these until you come back.", links: [] };
+      ps = { text: m.step === 1 ? "You get at most two notes like this after a break, and then none until you come back." : "This is the last of these until you come back.", links: [] };
       category = "comeback";
       break;
   }
 
-  const learning = isLearning(m.kind);
-  if (learning && s.accountId) {
+  if (isLearning(m.kind) && s.accountId) {
     const cat = categoryOf(m.kind)!;
     const one = `${api}/v1/unsubscribe?t=${encodeURIComponent(await unsubToken(s.key, s.accountId, cat))}`;
-    footer.links = [
-      { label: "Change when we email you", href: account },
-      { label: "Stop these emails", href: one },
-      { label: "Stop all learning emails", href: `${api}/v1/unsubscribe?t=${encodeURIComponent(await unsubToken(s.key, s.accountId, "all"))}` },
-    ];
+    const all = `${api}/v1/unsubscribe?t=${encodeURIComponent(await unsubToken(s.key, s.accountId, "all"))}`;
+    ps = { text: ps?.text ?? "", links: [{ label: "change when I email you", href: account }, { label: "stop these emails", href: one }, { label: "stop all learning emails", href: all }] };
     headers["List-Unsubscribe"] = `<${one}>`;
     headers["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
     headers["Precedence"] = "bulk";
   } else headers["Auto-Submitted"] = "auto-generated";
-  const { html, text } = render({ preheader, blocks, footer, site });
+
+  const { html, text } = render({ preheader, blocks, ps: isLearning(m.kind) ? ps : undefined, site });
   return { subject, preheader, html, text, category, headers };
 }
 

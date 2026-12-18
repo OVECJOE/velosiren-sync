@@ -1,54 +1,60 @@
-import { COLOURS as C, escape, html, text, type Block } from "./blocks.ts";
+import { COLOURS as C, escape, FONT, html, text, type Block } from "./blocks.ts";
 
 export interface Frame {
   /** The line a mail app shows beside the subject. */
   preheader: string;
   blocks: Block[];
-  /** Why this reached them, and what they can do about it. */
-  footer: { reason: string; links: { label: string; href: string }[] };
+  /** Only for emails someone can switch off: why it came, and the ways to change that. Written as a postscript, not a footer. */
+  ps?: { text: string; links: { label: string; href: string }[] };
   site: string;
 }
 
-const FONT = "'Onest','Trebuchet MS','Segoe UI',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif";
-
 /**
- * Velosiren's emails look like the app: the same deep plum, the same glossy lime buttons, the same butterflies. A picture
- * of the wordmark and butterflies on top, one dark card for the words, and a quiet footer. Built from tables and inline
- * styles because that is what mail apps agree on. It is dark on purpose, so a mail app's own dark mode has nothing to change.
+ * A letter from Victor. The wordmark and butterflies on top, then plain words straight on the page, with no card around them, a button where there is something
+ * to do, and a signature. Light is the base; for mail apps that ask for dark it switches to plum with the same words. The
+ * paper colour is written into every cell as well as the page, so apps that ignore the switch still show a readable letter.
  */
 export function render(f: Frame): { html: string; text: string } {
   const body = f.blocks.map(html).join("\n");
-  const links = f.footer.links.map((l) => `<a href="${escape(l.href)}" style="display:inline-block;margin:0 6px 8px 0;padding:9px 15px;border:1px solid ${C.tileEdge};border-radius:999px;font:700 13px/1 ${FONT};color:${C.head};text-decoration:none">${escape(l.label)}</a>`).join("");
+  const link = (l: { label: string; href: string }) => `<a class="link" href="${escape(l.href)}" style="color:${C.link};text-decoration:underline">${escape(l.label)}</a>`;
+  const ps = f.ps
+    ? `<p class="soft" style="margin:6px 0 0;font:400 13px/1.7 ${FONT};color:${C.soft}">${escape(f.ps.text)} ${f.ps.links.map(link).join(", ")}.</p>`
+    : "";
   const page = `<!doctype html>
 <html lang="en" xmlns="http://www.w3.org/1999/xhtml">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark">
-<meta name="supported-color-schemes" content="dark">
+<meta name="color-scheme" content="light dark">
+<meta name="supported-color-schemes" content="light dark">
 <title>Velosiren</title>
 <style>
   @font-face { font-family: 'Bagel Fat One'; font-style: normal; font-weight: 400; src: local('Bagel Fat One'), url(${escape(f.site)}/email/bagel.woff2) format('woff2'); }
-  :root { color-scheme: dark; supported-color-schemes: dark; }
-  @media (max-width:620px){ .wrap{width:100%!important} .pad{padding:26px 20px 12px!important} .banner{height:auto!important} }
+  :root { color-scheme: light dark; supported-color-schemes: light dark; }
+  @media (max-width:620px){ .wrap{width:100%!important} .pad{padding:28px 22px 24px!important} .banner{height:auto!important} }
+  @media (prefers-color-scheme:dark){
+    .outside{background:#2a0318!important} .paper{background:#2a0318!important}
+    .ink{color:#fff4f8!important} .body{color:#ffdcec!important} .soft{color:#ffb3d0!important} .strong{color:#ffffff!important} .link{color:#ffb0d4!important}
+    .track{background:#4a1236!important}
+  }
 </style>
 </head>
-<body style="margin:0;padding:0;background:${C.deep};-webkit-text-size-adjust:100%">
+<body class="outside" bgcolor="${C.paper}" style="margin:0;padding:0;background:${C.paper};-webkit-text-size-adjust:100%">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;color:transparent;font-size:1px;line-height:1px">${escape(f.preheader)}${"&nbsp;&zwnj;".repeat(40)}</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.deep}" style="background:${C.deep}"><tr><td align="center" style="padding:24px 12px 32px">
+<table role="presentation" class="outside" width="100%" cellpadding="0" cellspacing="0" bgcolor="${C.paper}" style="background:${C.paper}"><tr><td align="center" style="padding:0 0 32px">
   <table role="presentation" class="wrap" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%">
-    <tr><td bgcolor="#7a0841" style="background:#7a0841;border-radius:32px 32px 0 0;line-height:0;font-size:0"><a href="${escape(f.site)}" style="text-decoration:none"><img class="banner" src="${escape(f.site)}/email/banner.png" width="600" height="190" alt="Velosiren" style="display:block;width:100%;max-width:600px;height:auto;border:0;border-radius:32px 32px 0 0;font:400 30px/190px ${FONT};color:${C.head};text-align:center"></a></td></tr>
-    <tr><td class="pad" bgcolor="${C.card}" style="background:${C.card};background-image:linear-gradient(180deg,#5a1139,${C.card});padding:36px 40px 14px">
+    <tr><td bgcolor="#7a0841" style="background:#7a0841;line-height:0;font-size:0"><a href="${escape(f.site)}" style="text-decoration:none"><img class="banner" src="${escape(f.site)}/email/banner.png" width="600" height="190" alt="Velosiren" style="display:block;width:100%;max-width:600px;height:auto;border:0;font:400 30px/190px ${FONT};color:#fff4f8;text-align:center"></a></td></tr>
+    <tr><td class="pad paper" bgcolor="${C.paper}" style="background:${C.paper};padding:38px 44px 34px">
 ${body}
-    </td></tr>
-    <tr><td class="pad" bgcolor="#3a0a28" style="padding:26px 40px 14px;background:#3a0a28;border-radius:0 0 32px 32px;border-top:1px solid ${C.cardEdge}">
-      <p style="margin:0 0 14px;font:400 13px/1.6 ${FONT};color:${C.soft}">${escape(f.footer.reason)}</p>
-      ${links ? `<div style="margin:0 0 12px">${links}</div>` : ""}
-      <p style="margin:0 0 14px;font:400 12px/1.5 ${FONT};color:#c97ca3">Velosiren &middot; learn SQL by playing it &middot; <a href="${escape(f.site)}" style="color:#c97ca3">velosiren.fyi</a></p>
+      <p class="body" style="margin:30px 0 0;font:400 16px/1.7 ${FONT};color:${C.body}">Warmest regards,</p>
+      <p class="ink" style="margin:6px 0 0;font:400 24px/1.3 ${"'Bagel Fat One','Arial Rounded MT Bold','Trebuchet MS',Arial,sans-serif"};color:${C.ink}">Victor Ohachor</p>
+      <p class="soft" style="margin:4px 0 ${f.ps ? 26 : 0}px;font:400 15px/1.5 ${FONT};color:${C.soft}">Founder at ${link({ label: "Velosiren", href: f.site })}</p>
+      ${ps}
     </td></tr>
   </table>
 </td></tr></table>
 </body></html>`;
-  const foot = ["--", f.footer.reason, ...f.footer.links.map((l) => `${l.label}: ${l.href}`), `Velosiren, learn SQL by playing it. ${f.site}`].join("\n");
-  return { html: page, text: `${f.blocks.map(text).join("\n\n")}\n\n${foot}\n` };
+  const sign = `Warmest regards,\nVictor Ohachor\nFounder at Velosiren, ${f.site}`;
+  const post = f.ps ? `\n\n${f.ps.text}\n${f.ps.links.map((l) => `${l.label}: ${l.href}`).join("\n")}` : "";
+  return { html: page, text: `${f.blocks.map(text).join("\n\n")}\n\n${sign}${post}\n` };
 }

@@ -37,7 +37,12 @@ describe("every email", () => {
       expect(e.html, label).not.toContain("**");
       expect(e.text, label).not.toContain("**");
       expect(e.html, label).toContain('lang="en"');
-      expect(e.html, label).toContain('content="dark"');
+      expect(e.html, label).toContain("prefers-color-scheme:dark");
+      expect(e.html, label).toContain("Warmest regards");
+      expect(e.html, label).toContain("Victor Ohachor");
+      expect(e.html, label).toContain("Founder at");
+      expect(e.text, label).toContain("Founder at Velosiren, https://velosiren.fyi");
+      for (const dot of ["\u00b7", "\u2022", "&middot;", "&bull;"]) { expect(e.html.includes(dot), `${label} dot`).toBe(false); expect(e.text.includes(dot), `${label} dot`).toBe(false); }
       expect(e.html, label).toContain("/email/banner.png");
       // Mail apps cut messages near 100 KB.
       expect(e.html.length, label).toBeLessThan(40_000);
@@ -61,8 +66,8 @@ describe("every email", () => {
         expect(e.headers["List-Unsubscribe-Post"], m.kind).toBe("List-Unsubscribe=One-Click");
         expect(e.headers["List-Unsubscribe"], m.kind).toMatch(/^<https:\/\/api\.velosiren\.fyi\/v1\/unsubscribe\?t=[^>\s]+>$/);
         expect(e.headers["Auto-Submitted"]).toBeUndefined();
-        expect(e.text, m.kind).toContain("Stop these emails");
-        expect(e.html, m.kind).toContain("Stop all learning emails");
+        expect(e.text, m.kind).toContain("stop these emails");
+        expect(e.html, m.kind).toContain("stop all learning emails");
       } else {
         expect(e.headers["Auto-Submitted"], m.kind).toBe("auto-generated");
       }
